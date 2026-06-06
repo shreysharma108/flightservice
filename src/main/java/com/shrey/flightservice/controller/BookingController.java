@@ -3,6 +3,7 @@ package com.shrey.flightservice.controller;
 import com.shrey.flightservice.dto.BookingRequest;
 import com.shrey.flightservice.model.Booking;
 import com.shrey.flightservice.service.BookingService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +19,7 @@ public class BookingController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createBooking(@RequestBody BookingRequest request) {
+    public ResponseEntity<?> createBooking(@Valid @RequestBody BookingRequest request) {
         try {
             Booking booking = bookingService.bookTicket(request);
             // Returns 201 Created upon successful flight booking
