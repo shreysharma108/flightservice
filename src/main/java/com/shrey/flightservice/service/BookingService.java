@@ -12,13 +12,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class BookingService {
 
-    // Thread-safe maps for in-memory storage
     private final ConcurrentHashMap<String, Flight> flights = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Booking> bookings = new ConcurrentHashMap<>();
 
-    /**
-     * Seeds sample data on startup.
-     */
     @PostConstruct
     public void seedFlights() {
         flights.put("AI-101", new Flight("AI-101", 50));
@@ -26,28 +22,23 @@ public class BookingService {
         flights.put("EK-303", new Flight("EK-303", 5)); // Small flight to test overbooking easily
     }
 
-    /**
-     * Process booking with thread safety.
-     */
     public Booking bookTicket(BookingRequest request) {
-        // Validate inputs basic check
-        if (request.getFlightNumber() == null || request.getPassengerName() == null || request.getSeatsBooked() <= 0) {
-            throw new IllegalArgumentException("Invalid booking request data.");
-        }
-
-        // Fetch flight
         Flight flight = flights.get(request.getFlightNumber());
         if (flight == null) {
             throw new IllegalArgumentException("Flight " + request.getFlightNumber() + " not found.");
         }
 
-        // Attempt reservation (This call internally handles thread synchronization safely per flight)
-        boolean success = flight.reserveSeats(request.getSeatsBooked());
-        if (!success) {
-            throw new IllegalStateException("Booking failed: Not enough seats available on " + request.getFlightNumber());
+        // Apply Thread-Safety by synchronizing on the specific flight instance
+        // Satisfies SOLID principles by keeping locking policies isolated inside the Service boundary
+        synchronized (flight) {
+            if (flight.getAvailableSeats() < request.getSeatsBooked()) {
+                throw new IllegalStateException("Booking failed: Not enough seats available on " + request.getFlightNumber());
+            }
+
+            // Deduct seats
+            flight.setAvailableSeats(flight.getAvailableSeats() - request.getSeatsBooked());
         }
 
-        // Generate and save booking record
         String bookingId = UUID.randomUUID().toString();
         Booking booking = new Booking(
                 bookingId,
